@@ -147,3 +147,28 @@ variable "require_secure_transport" {
     error_message = try(local.metadata.validator_error_messages["require_secure_transport"], "require_secure_transport must be ON or OFF.")
   }
 }
+
+variable "identity" {
+  description = "Optional managed identity for the server. MySQL Flexible Server supports UserAssigned only; a user-assigned identity is REQUIRED for Microsoft Entra authentication (the server uses it to read the directory). Null (default) leaves the server without an identity — unchanged behavior."
+  type = object({
+    type         = string       # must be "UserAssigned"
+    identity_ids = list(string) # user-assigned identity resource ids
+  })
+  default = null
+
+  validation {
+    condition     = var.identity == null ? true : var.identity.type == "UserAssigned"
+    error_message = "MySQL Flexible Server supports only a UserAssigned identity."
+  }
+}
+
+variable "active_directory_administrator" {
+  description = "Optional Microsoft Entra administrator (enables Entra auth alongside password auth). identity_id must be one of var.identity.identity_ids — the UAMI the server uses to resolve directory principals. Null (default) leaves Entra auth off."
+  type = object({
+    identity_id = string # UAMI used to read the directory (must be attached via var.identity)
+    login       = string # AAD admin display name (e.g. the DBA group name)
+    object_id   = string # AAD admin (group or user) object id
+    tenant_id   = string # Entra tenant id
+  })
+  default = null
+}

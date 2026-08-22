@@ -29,6 +29,16 @@ resource "azurerm_mysql_flexible_server" "this" {
 
   tags = merge(local.metadata.tags, var.tags)
 
+  # Optional managed identity — UserAssigned only; required for Microsoft Entra auth so the
+  # server can read the directory. Absent when var.identity is null (unchanged behavior).
+  dynamic "identity" {
+    for_each = var.identity != null ? [var.identity] : []
+    content {
+      type         = identity.value.type
+      identity_ids = identity.value.identity_ids
+    }
+  }
+
   dynamic "storage" {
     for_each = var.storage != null ? [var.storage] : []
     content {
@@ -73,6 +83,19 @@ resource "azurerm_mysql_flexible_server" "this" {
       local.metadata.resource_timeouts["default"]["delete"]
     )
   }
+}
+
+# Microsoft Entra administrator — enables Entra auth on the server (alongside password auth).
+# Created only when var.active_directory_administrator is set; the identity_id must be a
+# UserAssigned identity attached via var.identity. That UAMI needs directory-read Graph
+# permissions (Directory Readers / User.Read.All + GroupMember.Read.All) to resolve principals.
+resource "azurerm_mysql_flexible_server_active_directory_administrator" "this" {
+  count       = var.active_directory_administrator != null ? 1 : 0
+  server_id   = azurerm_mysql_flexible_server.this.id
+  identity_id = var.active_directory_administrator.identity_id
+  login       = var.active_directory_administrator.login
+  object_id   = var.active_directory_administrator.object_id
+  tenant_id   = var.active_directory_administrator.tenant_id
 }
 
 resource "azurerm_mysql_flexible_server_configuration" "require_secure_transport" {
