@@ -20,13 +20,13 @@ The following requirements are needed by this module:
 
 - <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) (>= 1.11)
 
-- <a name="requirement_azurerm"></a> [azurerm](#requirement\_azurerm) (>= 4.20.0, < 5.0.0)
+- <a name="requirement_azurerm"></a> [azurerm](#requirement\_azurerm) (5.7.0)
 
 ## Providers
 
 The following providers are used by this module:
 
-- <a name="provider_azurerm"></a> [azurerm](#provider\_azurerm) (4.64.0)
+- <a name="provider_azurerm"></a> [azurerm](#provider\_azurerm) (5.7.0)
 
 ## Required Inputs
 
@@ -47,6 +47,23 @@ Type: `string`
 ## Optional Inputs
 
 The following input variables are optional (have default values):
+
+### <a name="input_active_directory_administrator"></a> [active\_directory\_administrator](#input\_active\_directory\_administrator)
+
+Description: Optional Microsoft Entra administrator (enables Entra auth alongside password auth). identity\_id must be one of var.identity.identity\_ids — the UAMI the server uses to resolve directory principals. Null (default) leaves Entra auth off.
+
+Type:
+
+```hcl
+object({
+    identity_id = string # UAMI used to read the directory (must be attached via var.identity)
+    login       = string # AAD admin display name (e.g. the DBA group name)
+    object_id   = string # AAD admin (group or user) object id
+    tenant_id   = string # Entra tenant id
+  })
+```
+
+Default: `null`
 
 ### <a name="input_administrator_login"></a> [administrator\_login](#input\_administrator\_login)
 
@@ -113,6 +130,21 @@ Type:
 object({
     mode                      = string
     standby_availability_zone = optional(string, null)
+  })
+```
+
+Default: `null`
+
+### <a name="input_identity"></a> [identity](#input\_identity)
+
+Description: Optional managed identity for the server. MySQL Flexible Server supports UserAssigned only; a user-assigned identity is REQUIRED for Microsoft Entra authentication (the server uses it to read the directory). Null (default) leaves the server without an identity — unchanged behavior.
+
+Type:
+
+```hcl
+object({
+    type         = string       # must be "UserAssigned"
+    identity_ids = list(string) # user-assigned identity resource ids
   })
 ```
 
@@ -236,14 +268,19 @@ Description: A map of MySQL Flexible Database resource objects, keyed by databas
 
 Description: The MySQL Flexible Server resource object. Marked sensitive because it contains administrator credentials.
 
+### <a name="output_mysql_flexible_server_active_directory_administrator"></a> [mysql\_flexible\_server\_active\_directory\_administrator](#output\_mysql\_flexible\_server\_active\_directory\_administrator)
+
+Description: The Microsoft Entra administrator resource for the server, or null when Entra auth is not configured.
+
 ## Resources
 
 The following resources are used by this module:
 
-- [azurerm_mysql_flexible_database.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/mysql_flexible_database) (resource)
-- [azurerm_mysql_flexible_server.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/mysql_flexible_server) (resource)
-- [azurerm_mysql_flexible_server_configuration.require_secure_transport](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/mysql_flexible_server_configuration) (resource)
-- [azurerm_resource_group.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/data-sources/resource_group) (data source)
+- [azurerm_mysql_flexible_database.this](https://registry.terraform.io/providers/hashicorp/azurerm/5.7.0/docs/resources/mysql_flexible_database) (resource)
+- [azurerm_mysql_flexible_server.this](https://registry.terraform.io/providers/hashicorp/azurerm/5.7.0/docs/resources/mysql_flexible_server) (resource)
+- [azurerm_mysql_flexible_server_active_directory_administrator.this](https://registry.terraform.io/providers/hashicorp/azurerm/5.7.0/docs/resources/mysql_flexible_server_active_directory_administrator) (resource)
+- [azurerm_mysql_flexible_server_configuration.require_secure_transport](https://registry.terraform.io/providers/hashicorp/azurerm/5.7.0/docs/resources/mysql_flexible_server_configuration) (resource)
+- [azurerm_resource_group.this](https://registry.terraform.io/providers/hashicorp/azurerm/5.7.0/docs/data-sources/resource_group) (data source)
 
 ## Usage
 
@@ -269,7 +306,7 @@ terraform {
   required_providers {
     azurerm = {
       source  = "hashicorp/azurerm"
-      version = ">= 4.20.0, < 5.0.0"
+      version = "5.7.0"
     }
   }
 }
